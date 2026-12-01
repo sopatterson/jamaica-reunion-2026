@@ -65,7 +65,6 @@ const LOCATION_OPTIONS = [
 const FLIGHT_DIRECTION_OPTIONS = ['Arrival', 'Departure'];
 const BUS_NEEDED_OPTIONS = ['Yes', 'No'];
 
-function setupRsvpSheet() {
 const SURVEY_SHEET_NAME = 'Reunion Survey';
 const SURVEY_SECTIONS = [
   { title: 'The big picture', questions: [
@@ -104,6 +103,8 @@ const SURVEY_HEADERS = [
   ...SURVEY_SECTIONS.flatMap(section => section.questions.map(question => question.label)),
   ...SURVEY_COMMENTS.map(question => question.label)
 ];
+
+function setupRsvpSheet() {
   const spreadsheet = SpreadsheetApp.openById(SPREADSHEET_ID);
   let sheet = spreadsheet.getSheetByName(SHEET_NAME);
 
@@ -178,13 +179,13 @@ function doGet(event) {
       return jsonResponse({ success: true, ...getTshirtConfig() });
     }
 
-    if (action === 'reviewPhoto') {
-      return renderPhotoReviewPage(event.parameter);
     if (action === 'surveyConfig') {
       getSurveySheet();
       return jsonResponse({ success: true, sections: SURVEY_SECTIONS, comments: SURVEY_COMMENTS });
     }
 
+    if (action === 'reviewPhoto') {
+      return renderPhotoReviewPage(event.parameter);
     }
 
     if (action === 'health') {
@@ -232,16 +233,16 @@ function doPost(event) {
       return jsonResponse({ success: true, ...saveTshirtOrder(request.order) });
     }
 
+    if (request.action === 'submitSurvey') {
+      return jsonResponse({ success: true, ...submitSurvey(request.survey) });
+    }
+
     if (request.action === 'getTshirtOrder') {
       const record = findPrivateTshirtOrder(request.orderId, request.editToken);
       return jsonResponse({ success: true, order: tshirtOrderFromRow(record.values) });
     }
 
     if (request.action === 'resendTshirtConfirmation') {
-    if (request.action === 'submitSurvey') {
-      return jsonResponse({ success: true, ...submitSurvey(request.survey) });
-    }
-
       const record = findPrivateTshirtOrder(request.orderId, request.editToken);
       sendTshirtConfirmation(tshirtOrderFromRow(record.values), request.editToken);
       return jsonResponse({ success: true, emailSent: true });
@@ -444,6 +445,56 @@ function escapeHtmlForEmail(value) {
     .replace(/'/g, '&#39;');
 }
 
+function getSurveySheet() {
+  const spreadsheet = SpreadsheetApp.openById(SPREADSHEET_ID);
+  let sheet = spreadsheet.getSheetByName(SURVEY_SHEET_NAME);
+  if (!sheet) {
+    sheet = spreadsheet.insertSheet(SURVEY_SHEET_NAME);
+    sheet.getRange(1, 1, 1, SURVEY_HEADERS.length).setValues([SURVEY_HEADERS])
+      .setBackground('#075a36').setFontColor('#ffd83d').setFontWeight('bold');
+    sheet.setFrozenRows(1);
+  } else {
+    const balanceColumn = SURVEY_SECTIONS.flatMap(section => section.questions).findIndex(question => question.id === 'balance') + 3;
+    const header = sheet.getRange(1, balanceColumn);
+    if (header.getDisplayValues()[0][0] === 'Balance of planned activities and free time') {
+      header.setValues([[SURVEY_HEADERS[balanceColumn - 1]]]);
+    }
+  }
+  return sheet;
+}
+
+function submitSurvey(survey) {
+  if (!survey || typeof survey !== 'object' || Array.isArray(survey) ||
+      typeof survey.id !== 'string' ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(survey.id)) {
+    throw new Error('A valid survey response ID is required.');
+  }
+  if (!survey.ratings || typeof survey.ratings !== 'object' || Array.isArray(survey.ratings) ||
+      !survey.comments || typeof survey.comments !== 'object' || Array.isArray(survey.comments)) {
+    throw new Error('Complete the survey ratings and comment fields.');
+  }
+  const ratings = SURVEY_SECTIONS.flatMap(section => section.questions).map(question => {
+    const value = survey.ratings[question.id];
+    const choices = question.allowNotApplicable === false ? ['1', '2', '3', '4', '5'] : ['N/A', '1', '2', '3', '4', '5'];
+    if (!choices.includes(value)) throw new Error('Choose a valid rating for: ' + question.label);
+    return value === 'N/A' ? value : Number(value);
+  });
+  const comments = SURVEY_COMMENTS.map(question => {
+    const value = survey.comments[question.id];
+    if (typeof value !== 'string' || !value.trim() || value.length > 1500 ||
+        /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(value)) {
+      throw new Error('Answer every written question using 1 to 1,500 characters, or enter N/A if you have nothing to add.');
+    }
+    return sanitizeText(value.trim());
+  });
+  const sheet = getSurveySheet();
+  // Retrying an uncertain submission must not create another response or change a saved one.
+  if (!findRowById(sheet, survey.id)) {
+    sheet.appendRow([survey.id, new Date(), ...ratings, ...comments]);
+  }
+  return { id: survey.id };
+}
+
 function setupTshirtSheet() {
   const spreadsheet = SpreadsheetApp.openById(SPREADSHEET_ID);
   let sheet = spreadsheet.getSheetByName(TSHIRT_SHEET_NAME);
@@ -552,50 +603,6 @@ function saveTshirtOrder(order) {
   const rowNumber = findRowById(sheet, savedOrder.id);
   const existing = rowNumber ? findPrivateTshirtOrder(savedOrder.id, order.editToken) : null;
   const now = new Date();
-function getSurveySheet() {
-  const spreadsheet = SpreadsheetApp.openById(SPREADSHEET_ID);
-  let sheet = spreadsheet.getSheetByName(SURVEY_SHEET_NAME);
-  if (!sheet) {
-    sheet = spreadsheet.insertSheet(SURVEY_SHEET_NAME);
-    sheet.getRange(1, 1, 1, SURVEY_HEADERS.length).setValues([SURVEY_HEADERS])
-      .setBackground('#075a36').setFontColor('#ffd83d').setFontWeight('bold');
-    sheet.setFrozenRows(1);
-  }
-  return sheet;
-}
-
-function submitSurvey(survey) {
-  if (!survey || typeof survey !== 'object' || Array.isArray(survey) ||
-      typeof survey.id !== 'string' ||
-      !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(survey.id)) {
-    throw new Error('A valid survey response ID is required.');
-  }
-  if (!survey.ratings || typeof survey.ratings !== 'object' || Array.isArray(survey.ratings) ||
-      !survey.comments || typeof survey.comments !== 'object' || Array.isArray(survey.comments)) {
-    throw new Error('Complete the survey ratings and comment fields.');
-  }
-  const ratings = SURVEY_SECTIONS.flatMap(section => section.questions).map(question => {
-    const value = survey.ratings[question.id];
-    const choices = question.required ? ['1', '2', '3', '4', '5'] : ['', 'N/A', '1', '2', '3', '4', '5'];
-    if (!choices.includes(value)) throw new Error('Choose a valid rating for: ' + question.label);
-    return value === '' || value === 'N/A' ? value : Number(value);
-  });
-  const comments = SURVEY_COMMENTS.map(question => {
-    const value = survey.comments[question.id];
-    if (typeof value !== 'string' || value.length > 1500 ||
-        /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(value)) {
-      throw new Error('Comments must be text with no more than 1,500 characters each.');
-    }
-    return sanitizeText(value.trim());
-  });
-  const sheet = getSurveySheet();
-  // Retrying an uncertain submission must not create another response or change a saved one.
-  if (!findRowById(sheet, survey.id)) {
-    sheet.appendRow([survey.id, new Date(), ...ratings, ...comments]);
-  }
-  return { id: survey.id };
-}
-
   const values = [
     savedOrder.id, sanitizeText(savedOrder.contactName), sanitizeText(savedOrder.email), savedOrder.memberCount,
     ...Array.from({ length: 10 }, (_, index) => {
