@@ -7,6 +7,17 @@ const { test } = require('node:test');
 const source = fs.readFileSync(path.join(__dirname, '../google-apps-script.gs'), 'utf8');
 const id = '11111111-1111-4111-8111-111111111111';
 
+test('homepage feedback precedes the complete resort section instead of splitting it', () => {
+    const html = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
+    const feedbackStart = html.indexOf('<section class="fade-in" id="survey">');
+    const feedbackEnd = html.indexOf('</section>', feedbackStart);
+    const resortHeading = html.indexOf('<h2>See the Resort</h2>');
+    const resortStart = html.lastIndexOf('<section', resortHeading);
+    const resortEnd = html.indexOf('</section>', resortHeading);
+    assert.ok(feedbackStart >= 0 && feedbackEnd > feedbackStart && feedbackEnd < resortStart);
+    assert.match(html.slice(resortStart, resortEnd), /href="https:\/\/www\.iberostar\.com\/en\/hotels\/montego-bay\/"/);
+});
+
 function backend() {
     let rows;
     let writeError = false;
