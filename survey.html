@@ -12,8 +12,11 @@
         [hidden] { display: none !important; }
         body { margin: 0; background: #fff9f0; color: #253b30; font-family: 'Raleway', sans-serif; line-height: 1.7; }
         .container { max-width: 860px; margin: 0 auto; }
-        header { padding: 2.5rem 1.25rem; background: linear-gradient(135deg, #075a36, #028090); color: white; }
+        header { position: relative; isolation: isolate; display: flex; align-items: flex-end; min-height: clamp(24rem, 45vw, 40rem); padding: 3rem 1.25rem; overflow: hidden; background: #075a36; color: white; }
+        header::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, #063a2840 0%, #063a2870 35%, #063a28ed 100%); }
+        header .container { width: 100%; text-shadow: 0 2px 12px #00271999; }
         header a { color: white; }
+        .header-photo { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; object-position: center 45%; opacity: 0.6; }
         h1, h2 { font-family: 'Playfair Display', serif; line-height: 1.3; }
         h1 { margin: 1.25rem 0 0.75rem; color: var(--yellow); font-size: clamp(2rem, 6vw, 3.25rem); }
         h2 { color: var(--green); font-size: 1.5rem; }
@@ -44,10 +47,11 @@
             #submitSurvey { width: 100%; }
         }
     </style>
-    <script src="survey.js" defer></script>
+    <script src="survey.js?v=2" defer></script>
 </head>
 <body>
     <header>
+        <img class="header-photo" src="images/reunion-feedback-2026.jpg" width="1024" height="768" alt="Family members gathered outdoors in their reunion T-shirts at sunset">
         <div class="container">
             <a href="index.html">Back to the reunion website</a>
             <h1>How was the reunion?</h1>
@@ -60,7 +64,7 @@
             <p>Thank you for celebrating with us! Take about 3&ndash;5 minutes to share what worked and what we can improve. Please submit once per attendee.</p>
             <p><strong>No login, name, or email is required.</strong> Responses are saved in the organizers' private spreadsheet, not displayed on this website. Please avoid names or other identifying details in comments if you wish to remain anonymous.</p>
             <p id="ratingGuide"><strong>1 = Poor &middot; 2 = Fair &middot; 3 = Good &middot; 4 = Very good &middot; 5 = Excellent</strong></p>
-            <p>Only the overall rating is required. Skip any other question, or choose <strong>N/A</strong> if you did not use a service or attend an activity.</p>
+            <p><strong>All questions are required.</strong> Choose <strong>N/A</strong> for an area you did not use or an activity you did not attend. For written questions, enter N/A if you have nothing to add.</p>
             <p class="hint">For an urgent safety concern, contact an organizer directly rather than using this survey.</p>
         </section>
         <noscript><p class="notice error">JavaScript is required to load and submit this survey.</p></noscript>
@@ -71,7 +75,7 @@
                 <div id="surveyQuestions"></div>
                 <section class="card" aria-labelledby="commentsHeading">
                     <h2 id="commentsHeading">In your own words</h2>
-                    <p class="hint">Optional &middot; Up to 1,500 characters per answer.</p>
+                    <p class="hint">All three answers are required &middot; Up to 1,500 characters per answer. Enter N/A if you have nothing to add.</p>
                     <div id="surveyComments"></div>
                 </section>
             </fieldset>

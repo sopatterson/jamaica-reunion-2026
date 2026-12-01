@@ -18,7 +18,13 @@ function backend() {
             return {
                 getValues: () => rows.slice(row - 1, row - 1 + count).map(values => values.slice(column - 1, column - 1 + columns)),
                 getDisplayValues() { return this.getValues().map(values => values.map(String)); },
-                setValues(values) { rows.splice(row - 1, values.length, ...values); return this; },
+                setValues(values) {
+                    values.forEach((valuesRow, index) => {
+                        rows[row - 1 + index] ??= [];
+                        valuesRow.forEach((value, offset) => { rows[row - 1 + index][column - 1 + offset] = value; });
+                    });
+                    return this;
+                },
                 setBackground() { return this; },
                 setFontColor() { return this; },
                 setFontWeight() { return this; }
@@ -61,7 +67,7 @@ function backend() {
             return {
                 id,
                 ratings: Object.fromEntries(config.sections.flatMap(section => section.questions).map(question => [question.id, question.required ? '5' : ''])),
-                comments: Object.fromEntries(config.comments.map(question => [question.id, '']))
+                comments: Object.fromEntries(config.comments.map(question => [question.id, 'N/A']))
             };
         }
     };
@@ -80,7 +86,7 @@ test('anonymous config initializes its own tab and does not expose saved respons
     assert.equal(app.get('listSurveys').success, false);
 });
 
-test('saves 1-5 ratings, distinct blank and N/A values, and safe multiline comments in header order', () => {
+test('saves all required 1-5 ratings, N/A values, and safe multiline comments in header order', () => {
     const app = backend();
     const survey = app.survey();
     ['planning', 'hotel', 'food', 'safety', 'website'].forEach((key, index) => {
@@ -99,7 +105,7 @@ test('saves 1-5 ratings, distinct blank and N/A values, and safe multiline comme
     questions.forEach((question, index) => {
         assert.equal(app.rows[0][index + 2], question.label);
         const rating = survey.ratings[question.id];
-        assert.equal(row[index + 2], rating === '' || rating === 'N/A' ? rating : Number(rating));
+        assert.equal(row[index + 2], rating === 'N/A' ? rating : Number(rating));
     });
     assert.deepEqual(Array.from(row.slice(-3)), ["'=SUM(A1:A2)\nSecond line", "'+More shade", 'x'.repeat(1500)]);
     assert.equal(app.released, 1);
@@ -116,12 +122,12 @@ test('invalid input cannot save and reports a useful error', () => {
         survey.ratings.overall = value;
         invalid.push(survey);
     }
-    for (const value of ['6', 'excellent', {}, 4, undefined]) {
+    for (const value of ['', '6', 'excellent', {}, 4, undefined]) {
         const survey = app.survey();
         survey.ratings.hotel = value;
         invalid.push(survey);
     }
-    for (const value of ['x'.repeat(1501), 'text\u0000', 123, null, undefined]) {
+    for (const value of ['', '   \n ', 'x'.repeat(1501), 'text\u0000', 123, null, undefined]) {
         const survey = app.survey();
         survey.comments.favorite = value;
         invalid.push(survey);
@@ -136,6 +142,38 @@ test('invalid input cannot save and reports a useful error', () => {
     assert.equal(app.released, invalid.length);
 });
 
+test('every rating and written answer is required, with N/A allowed except for overall experience', () => {
+    const app = backend();
+    for (const question of app.config.sections.flatMap(section => section.questions)) {
+        const survey = app.survey();
+        survey.ratings[question.id] = '';
+        assert.equal(app.post(survey).success, false, question.id);
+        assert.equal(app.rows.length, 1);
+        survey.ratings[question.id] = 'N/A';
+        assert.equal(app.post(survey).success, question.id !== 'overall', question.id);
+        if (app.rows.length > 1) app.rows.pop();
+    }
+    for (const question of app.config.comments) {
+        const survey = app.survey();
+        survey.comments[question.id] = '  \n ';
+        assert.equal(app.post(survey).success, false, question.id);
+        assert.equal(app.rows.length, 1);
+    }
+});
+
+test('renaming the balance header preserves historical responses, including skipped answers', () => {
+    const app = backend();
+    const column = app.config.sections.flatMap(section => section.questions).findIndex(question => question.id === 'balance') + 2;
+    app.rows[0][column] = 'Balance of planned activities and free time';
+    const historical = [id, '2026-12-01', ...Array(app.rows[0].length - 2).fill('')];
+    app.rows.push(historical);
+    app.get('surveyConfig');
+    assert.equal(app.rows[0][column], 'Was there a balance between planned activities and free time?');
+    assert.equal(app.rows[0][0], 'Response ID');
+    assert.deepEqual(app.rows[1], historical);
+    assert.equal(app.rows.length, 2);
+});
+
 test('submission retries never duplicate or overwrite a saved response', () => {
     const app = backend();
     const survey = app.survey();
@@ -144,7 +182,7 @@ test('submission retries never duplicate or overwrite a saved response', () => {
     survey.comments.favorite = 'Changed after submission';
     assert.equal(app.post(survey).success, true);
     assert.equal(app.rows.length, 2);
-    assert.equal(app.rows[1].at(-3), '');
+    assert.equal(app.rows[1].at(-3), 'N/A');
 });
 
 test('storage failures are reported without success and release the submission lock', () => {

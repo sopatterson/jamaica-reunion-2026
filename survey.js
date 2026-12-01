@@ -55,7 +55,7 @@
                 const options = document.createElement('div');
                 options.className = 'options';
                 Object.entries(ratingLabels).forEach(([value, description]) => {
-                    if (question.required && value === 'N/A') return;
+                    if (question.allowNotApplicable === false && value === 'N/A') return;
                     const label = document.createElement('label');
                     label.className = 'rating';
                     const input = document.createElement('input');
@@ -78,12 +78,16 @@
             const label = document.createElement('label');
             label.className = 'comment-label';
             label.htmlFor = question.id;
-            label.textContent = question.label;
+            label.textContent = question.label + (question.required ? ' (required)' : '');
             const input = document.createElement('textarea');
             input.id = question.id;
             input.name = question.id;
             input.rows = 3;
             input.maxLength = 1500;
+            input.required = Boolean(question.required);
+            input.addEventListener('input', () => {
+                input.setCustomValidity(input.value.trim() ? '' : 'Enter a response, or N/A if you have nothing to add.');
+            });
             comments.append(label, input);
         });
     }

@@ -8,9 +8,13 @@ that does not require Google sign-in or collect names or email addresses.
 It covers planning, communication, hotel, food, airport and Kellits transportation,
 safety, website, T-shirts, individual events, and the balance of activities/free time.
 Ratings use **1 = Poor, 2 = Fair, 3 = Good, 4 = Very good, 5 = Excellent**.
-Only the overall rating is required; other ratings can be skipped or marked **N/A**.
-Three optional comments collect highlights, improvements, and future reunion ideas
-(1,500 characters each). Respondents are asked to submit once per attendee.
+All ratings and three written responses are required. Ratings other than the
+overall experience allow **N/A** for services or activities not used. Written
+responses collect highlights, improvements, and future reunion ideas (1,500
+characters each); respondents can enter **N/A** if they have nothing to add.
+Respondents are asked to submit once per attendee. The header blends the provided
+reunion group photo into a softly faded background with a green gradient for
+readable text; its framing adapts to the screen size.
 
 Deploy [google-apps-script.gs](google-apps-script.gs) to the existing public
 web-app endpoint using the deployment instructions below, then publish
@@ -20,10 +24,12 @@ The first `?action=surveyConfig` request automatically creates the **Reunion Sur
 tab in the existing restricted spreadsheet without changing other tabs.
 Question IDs, labels, and sections are defined in `SURVEY_SECTIONS` and
 `SURVEY_COMMENTS` in the backend; keep IDs and column order stable once collecting
-responses, or migrate existing rows when changing the schema.
+responses, or migrate existing rows when changing the schema. The balance question
+now asks "Was there a balance between planned activities and free time?" and its
+existing column header is renamed automatically without altering saved responses.
 
 Each response is one row with a random response ID, server timestamp, numeric ratings,
-and comments. Blank and N/A ratings are distinct and should be excluded from
+and comments. Historical blank ratings and N/A ratings should be excluded from
 numeric averages. Organizers can use Google Sheets to review, summarize, or
 download responses; there is no public response-list endpoint. Keep spreadsheet
 access restricted. Anonymous comments may identify their author, so respondents

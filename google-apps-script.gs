@@ -69,35 +69,35 @@ function setupRsvpSheet() {
 const SURVEY_SHEET_NAME = 'Reunion Survey';
 const SURVEY_SECTIONS = [
   { title: 'The big picture', questions: [
-    { id: 'overall', label: 'Overall reunion experience', required: true },
-    { id: 'planning', label: 'Planning and organization' },
-    { id: 'communication', label: 'Communication before and during the reunion' }
+    { id: 'overall', label: 'Overall reunion experience', required: true, allowNotApplicable: false },
+    { id: 'planning', label: 'Planning and organization', required: true },
+    { id: 'communication', label: 'Communication before and during the reunion', required: true }
   ] },
   { title: 'Hotel and food', questions: [
-    { id: 'hotel', label: 'Hotel accommodation and service' },
-    { id: 'food', label: 'Food and dining experiences' }
+    { id: 'hotel', label: 'Hotel accommodation and service', required: true },
+    { id: 'food', label: 'Food and dining experiences', required: true }
   ] },
   { title: 'Transportation and safety', questions: [
-    { id: 'airportBus', label: 'Airport transportation' },
-    { id: 'kellitsBus', label: 'Bus transportation to and from Kellits' },
-    { id: 'safety', label: 'Feeling safe during reunion activities' }
+    { id: 'airportBus', label: 'Airport transportation', required: true },
+    { id: 'kellitsBus', label: 'Bus transportation to and from Kellits', required: true },
+    { id: 'safety', label: 'Feeling safe during reunion activities', required: true }
   ] },
   { title: 'Website and T-shirts', questions: [
-    { id: 'website', label: 'Reunion website: finding information and using the forms' },
-    { id: 'tshirts', label: 'Family T-shirts: ordering, quality, and distribution' }
+    { id: 'website', label: 'Reunion website: finding information and using the forms', required: true },
+    { id: 'tshirts', label: 'Family T-shirts: ordering, quality, and distribution', required: true }
   ] },
   { title: 'Events and time together', questions: [
-    { id: 'welcome', label: 'Welcome dinner and meet & greet' },
-    { id: 'kellits', label: 'Kellits day: family connections, heritage, and activities' },
-    { id: 'beach', label: 'Family beach day' },
-    { id: 'farewell', label: 'All-white farewell dinner' },
-    { id: 'balance', label: 'Balance of planned activities and free time' }
+    { id: 'welcome', label: 'Welcome dinner and meet & greet', required: true },
+    { id: 'kellits', label: 'Kellits day: family connections, heritage, and activities', required: true },
+    { id: 'beach', label: 'Family beach day', required: true },
+    { id: 'farewell', label: 'All-white farewell dinner', required: true },
+    { id: 'balance', label: 'Was there a balance between planned activities and free time?', required: true }
   ] }
 ];
 const SURVEY_COMMENTS = [
-  { id: 'favorite', label: 'What was the highlight of the reunion for you?' },
-  { id: 'improve', label: 'What should we improve? Please mention the area and any specific suggestions.' },
-  { id: 'future', label: 'What would you like at the next reunion? Ideas for destinations, activities, or volunteering are welcome.' }
+  { id: 'favorite', label: 'What was the highlight of the reunion for you?', required: true },
+  { id: 'improve', label: 'What should we improve? Please mention the area and any specific suggestions.', required: true },
+  { id: 'future', label: 'What would you like at the next reunion? Ideas for destinations, activities, or volunteering are welcome.', required: true }
 ];
 const SURVEY_HEADERS = [
   'Response ID', 'Submitted At',
