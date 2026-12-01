@@ -1,6 +1,46 @@
 # jamaica-reunion-2026
 Family Reunion 2026
 
+## Post-reunion feedback survey
+
+The main page links to [Reunion Feedback](survey.html), a mobile-friendly survey
+that does not require Google sign-in or collect names or email addresses.
+It covers planning, communication, hotel, food, airport and Kellits transportation,
+safety, website, T-shirts, individual events, and the balance of activities/free time.
+Ratings use **1 = Poor, 2 = Fair, 3 = Good, 4 = Very good, 5 = Excellent**.
+Only the overall rating is required; other ratings can be skipped or marked **N/A**.
+Three optional comments collect highlights, improvements, and future reunion ideas
+(1,500 characters each). Respondents are asked to submit once per attendee.
+
+Deploy [google-apps-script.gs](google-apps-script.gs) to the existing public
+web-app endpoint using the deployment instructions below, then publish
+[survey.html](survey.html), [survey.js](survey.js), and [index.html](index.html).
+Keep execution as the owner and access set to **Anyone** so attendees need no login.
+The first `?action=surveyConfig` request automatically creates the **Reunion Survey**
+tab in the existing restricted spreadsheet without changing other tabs.
+Question IDs, labels, and sections are defined in `SURVEY_SECTIONS` and
+`SURVEY_COMMENTS` in the backend; keep IDs and column order stable once collecting
+responses, or migrate existing rows when changing the schema.
+
+Each response is one row with a random response ID, server timestamp, numeric ratings,
+and comments. Blank and N/A ratings are distinct and should be excluded from
+numeric averages. Organizers can use Google Sheets to review, summarize, or
+download responses; there is no public response-list endpoint. Keep spreadsheet
+access restricted. Anonymous comments may identify their author, so respondents
+are advised not to include identifying details.
+
+Submission only confirms success after the server acknowledges the saved response.
+If confirmation fails, answers stay locked in the open page for retry with the
+same ID; retries do not duplicate or overwrite a saved response. Unsaved answers
+do not survive a refresh. This is a public, anonymous survey, not an authenticated
+one-response-per-person system.
+
+Run survey regression tests with:
+
+```sh
+node --test tests/survey.test.cjs
+```
+
 ## Footer artwork
 
 The main-page footer uses a locally bundled [Jamaican coat of arms](images/jamaica-coat-of-arms.svg)

@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="referrer" content="no-referrer">
+    <title>Reunion Feedback | Jamaica Reunion 2026</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Raleway:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root { color-scheme: light; --green: #075a36; --yellow: #fcd116; }
+        * { box-sizing: border-box; }
+        [hidden] { display: none !important; }
+        body { margin: 0; background: #fff9f0; color: #253b30; font-family: 'Raleway', sans-serif; line-height: 1.7; }
+        .container { max-width: 860px; margin: 0 auto; }
+        header { padding: 2.5rem 1.25rem; background: linear-gradient(135deg, #075a36, #028090); color: white; }
+        header a { color: white; }
+        h1, h2 { font-family: 'Playfair Display', serif; line-height: 1.3; }
+        h1 { margin: 1.25rem 0 0.75rem; color: var(--yellow); font-size: clamp(2rem, 6vw, 3.25rem); }
+        h2 { color: var(--green); font-size: 1.5rem; }
+        main { padding: 2rem 1rem 4rem; }
+        .card { margin-bottom: 1.5rem; padding: 1.75rem; border: 1px solid #d5e5da; border-radius: 12px; background: white; }
+        .intro { border-top: 5px solid var(--yellow); }
+        fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+        .question { margin: 1.5rem 0; }
+        legend, .comment-label { font-weight: 700; }
+        .options { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.65rem; }
+        .rating { display: flex; align-items: center; gap: 0.4rem; min-height: 46px; padding: 0.5rem 0.8rem; border: 1px solid #8ba697; border-radius: 6px; cursor: pointer; }
+        .rating:has(input:checked) { background: #e6f4eb; border-color: var(--green); }
+        input { width: 1.1rem; height: 1.1rem; margin: 0; accent-color: var(--green); }
+        .comment-label { display: block; margin-top: 1.5rem; }
+        textarea { display: block; width: 100%; margin-top: 0.5rem; padding: 0.75rem; border: 1px solid #8ba697; border-radius: 6px; color: inherit; background: white; font: inherit; resize: vertical; }
+        button, .button { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 0.75rem 1.2rem; border: 2px solid var(--green); border-radius: 6px; background: var(--green); color: white; font: inherit; font-weight: 700; text-decoration: none; cursor: pointer; }
+        button:disabled { opacity: 0.6; cursor: not-allowed; }
+        :focus-visible { outline: 3px solid #028090; outline-offset: 3px; }
+        .hint { color: #52665a; font-size: 0.9rem; }
+        .notice { padding: 1rem; border-left: 4px solid #028090; background: #edf7f4; overflow-wrap: anywhere; }
+        .error { border-color: #982828; color: #7b2020; background: #fff1ef; }
+        #formStatus:empty { display: none; }
+        a { color: var(--green); }
+        footer { padding: 1.5rem; text-align: center; color: #52665a; }
+        @media (max-width: 560px) {
+            .card { padding: 1.25rem; }
+            .rating { padding: 0.5rem 0.65rem; }
+            #submitSurvey { width: 100%; }
+        }
+    </style>
+    <script src="survey.js" defer></script>
+</head>
+<body>
+    <header>
+        <div class="container">
+            <a href="index.html">Back to the reunion website</a>
+            <h1>How was the reunion?</h1>
+            <p>Jamaica Family Reunion &middot; November 23&ndash;29, 2026</p>
+        </div>
+    </header>
+    <main class="container">
+        <section class="card intro" aria-labelledby="introHeading">
+            <h2 id="introHeading">Help make the next one even better</h2>
+            <p>Thank you for celebrating with us! Take about 3&ndash;5 minutes to share what worked and what we can improve. Please submit once per attendee.</p>
+            <p><strong>No login, name, or email is required.</strong> Responses are saved in the organizers' private spreadsheet, not displayed on this website. Please avoid names or other identifying details in comments if you wish to remain anonymous.</p>
+            <p id="ratingGuide"><strong>1 = Poor &middot; 2 = Fair &middot; 3 = Good &middot; 4 = Very good &middot; 5 = Excellent</strong></p>
+            <p>Only the overall rating is required. Skip any other question, or choose <strong>N/A</strong> if you did not use a service or attend an activity.</p>
+            <p class="hint">For an urgent safety concern, contact an organizer directly rather than using this survey.</p>
+        </section>
+        <noscript><p class="notice error">JavaScript is required to load and submit this survey.</p></noscript>
+        <p id="formStatus" class="notice" role="status" aria-live="polite">Loading the survey...</p>
+        <button id="retryLoad" type="button" hidden>Retry loading survey</button>
+        <form id="surveyForm" hidden>
+            <fieldset id="surveyFields" aria-describedby="ratingGuide">
+                <div id="surveyQuestions"></div>
+                <section class="card" aria-labelledby="commentsHeading">
+                    <h2 id="commentsHeading">In your own words</h2>
+                    <p class="hint">Optional &middot; Up to 1,500 characters per answer.</p>
+                    <div id="surveyComments"></div>
+                </section>
+            </fieldset>
+            <button id="submitSurvey" type="submit">Submit feedback</button>
+        </form>
+        <section id="confirmation" class="card" hidden aria-labelledby="confirmationHeading">
+            <h2 id="confirmationHeading" tabindex="-1">Thank you! Your feedback is saved.</h2>
+            <p>Your ideas will help the organizers plan our next family reunion.</p>
+            <a class="button" href="index.html">Back to the reunion website</a>
+        </section>
+    </main>
+    <footer>Jamaica Family Reunion 2026 &middot; One family, one celebration</footer>
+</body>
+</html>
