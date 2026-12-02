@@ -39,7 +39,9 @@
         .hint { color: #52665a; font-size: 0.9rem; }
         .notice { padding: 1rem; border-left: 4px solid #028090; background: #edf7f4; overflow-wrap: anywhere; }
         .error { border-color: #982828; color: #7b2020; background: #fff1ef; }
-        #formStatus:empty { display: none; }
+        #formStatus:empty, #loadStatus:empty { display: none; }
+        #confirmation { border-top: 5px solid var(--green); }
+        .confirmation-mark { display: inline-flex; align-items: center; justify-content: center; width: 3rem; height: 3rem; border-radius: 50%; background: var(--green); color: white; font-size: 2rem; }
         a { color: var(--green); }
         footer { padding: 1.5rem; text-align: center; color: #52665a; }
         @media (max-width: 560px) {
@@ -48,7 +50,7 @@
             #submitSurvey { width: 100%; }
         }
     </style>
-    <script src="survey.js?v=5" defer></script>
+    <script src="survey.js?v=6" defer></script>
 </head>
 <body>
     <header>
@@ -67,7 +69,7 @@
             <p><strong>All questions are required.</strong> Rate every question in The big picture from 1&ndash;5. In other sections, choose <strong>N/A</strong> for an area you did not use or an activity you did not attend. For hotel ratings, N/A means <strong>Stayed offsite</strong>. For written questions, enter N/A if you have nothing to add.</p>
         </section>
         <noscript><p class="notice error">JavaScript is required to load and submit this survey.</p></noscript>
-        <p id="formStatus" class="notice" role="status" aria-live="polite">Loading the survey...</p>
+        <p id="loadStatus" class="notice" role="status" aria-live="polite">Loading the survey...</p>
         <button id="retryLoad" type="button" hidden>Retry loading survey</button>
         <form id="surveyForm" hidden>
             <fieldset id="surveyFields" aria-describedby="ratingGuide">
@@ -78,10 +80,13 @@
                     <div id="surveyComments"></div>
                 </section>
             </fieldset>
+            <p id="formStatus" class="notice" role="status" aria-live="polite" tabindex="-1"></p>
             <button id="submitSurvey" type="submit">Submit feedback</button>
         </form>
         <section id="confirmation" class="card" hidden aria-labelledby="confirmationHeading">
-            <h2 id="confirmationHeading" tabindex="-1">Thank you! Your feedback is saved.</h2>
+            <span class="confirmation-mark" aria-hidden="true">&#10003;</span>
+            <h2 id="confirmationHeading" tabindex="-1">Feedback submitted successfully</h2>
+            <p id="confirmationReceipt" class="notice" role="status" aria-live="polite"></p>
             <p>Your ideas will help the organizers plan our next family reunion.</p>
             <a class="button" href="index.html">Back to the reunion website</a>
         </section>

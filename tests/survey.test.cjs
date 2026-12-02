@@ -5,7 +5,132 @@ const vm = require('node:vm');
 const { test } = require('node:test');
 
 const source = fs.readFileSync(path.join(__dirname, '../google-apps-script.gs'), 'utf8');
+const clientSource = fs.readFileSync(path.join(__dirname, '../survey.js'), 'utf8');
 const id = '11111111-1111-4111-8111-111111111111';
+
+async function frontend(responses = []) {
+    const elements = new Map();
+    const requests = [];
+    const statuses = [];
+    const answers = { overall: '4', favorite: 'Family time' };
+    let focused;
+    function element(name) {
+        let text = name === 'submitSurvey' ? 'Submit feedback' : '';
+        return {
+            children: [], handlers: {}, disabled: false,
+            hidden: ['surveyForm', 'confirmation', 'retryLoad'].includes(name),
+            get textContent() { return text; },
+            set textContent(value) {
+                text = value;
+                if (name === 'formStatus') statuses.push(value);
+            },
+            classList: { toggle() {} },
+            append(...children) { this.children.push(...children); },
+            appendChild(child) { this.children.push(child); },
+            replaceChildren() { this.children = []; },
+            setAttribute() {},
+            addEventListener(event, handler) { this.handlers[event] = handler; },
+            reportValidity: () => true,
+            focus() { focused = name; }
+        };
+    }
+    const getElement = name => {
+        if (!elements.has(name)) elements.set(name, element(name));
+        return elements.get(name);
+    };
+    const config = {
+        success: true,
+        sections: [{ title: 'The big picture', questions: [{ id: 'overall', label: 'Overall experience', required: true, allowNotApplicable: false }] }],
+        comments: [{ id: 'favorite', label: 'Highlight', required: true }]
+    };
+    const context = vm.createContext({
+        document: { getElementById: getElement, createElement: () => element() },
+        FormData: class { get(name) { return answers[name]; } },
+        crypto: { randomUUID: () => id },
+        AbortController,
+        setTimeout: (callback, delay) => setTimeout(callback, delay === 1000 ? 0 : delay),
+        clearTimeout,
+        fetch: async (url, options) => {
+            if (options.method !== 'POST') return { ok: true, json: async () => config };
+            requests.push(JSON.parse(options.body));
+            const result = responses.shift() ?? { success: true, id };
+            if (result instanceof Error) throw result;
+            return { ok: true, json: async () => result };
+        }
+    });
+    vm.runInContext(clientSource, context);
+    await new Promise(setImmediate);
+    return {
+        element: getElement, requests, statuses, answers,
+        get focused() { return focused; },
+        submit: () => getElement('surveyForm').handlers.submit({ preventDefault() {} })
+    };
+}
+
+test('submission status is at the bottom and a matching server acknowledgement shows a confirmation receipt', async () => {
+    const html = fs.readFileSync(path.join(__dirname, '../survey.html'), 'utf8');
+    const statusPosition = html.indexOf('<p id="formStatus"');
+    const submitPosition = html.indexOf('<button id="submitSurvey"');
+    assert.ok(statusPosition > html.indexOf('</fieldset>') && statusPosition < submitPosition);
+    assert.ok(submitPosition < html.indexOf('</form>'));
+    const app = await frontend();
+    await app.submit();
+    assert.equal(app.requests.length, 1);
+    assert.equal(app.element('surveyForm').hidden, true);
+    assert.equal(app.element('confirmation').hidden, false);
+    assert.match(app.element('confirmationReceipt').textContent, /Submission confirmed.*feedback has been saved/);
+    assert.ok(app.element('confirmationReceipt').textContent.includes(id));
+    assert.equal(app.focused, 'confirmationHeading');
+});
+
+test('a transient network error retries the identical response once and confirms only after acknowledgement', async () => {
+    const app = await frontend([new TypeError('Failed to fetch'), { success: true, id }]);
+    await app.submit();
+    assert.equal(app.requests.length, 2);
+    assert.deepEqual(app.requests[0], app.requests[1]);
+    assert.ok(app.statuses.some(message => message.includes('Retrying safely')));
+    assert.equal(app.element('confirmation').hidden, false);
+});
+
+test('persistent network errors focus the bottom error, preserve answers, and allow a duplicate-safe manual retry', async () => {
+    const app = await frontend([new TypeError('Failed to fetch'), new TypeError('Failed to fetch')]);
+    await app.submit();
+    assert.equal(app.requests.length, 2);
+    assert.equal(app.element('confirmation').hidden, true);
+    assert.equal(app.element('surveyForm').hidden, false);
+    assert.equal(app.element('surveyFields').disabled, true);
+    assert.equal(app.element('submitSurvey').textContent, 'Retry submission');
+    assert.equal(app.element('submitSurvey').disabled, false);
+    assert.match(app.element('formStatus').textContent, /could not confirm.*Failed to fetch/);
+    assert.equal(app.focused, 'formStatus');
+    await app.submit();
+    assert.deepEqual(app.requests[2], app.requests[0]);
+    assert.equal(app.element('confirmation').hidden, false);
+});
+
+test('server rejection is not retried automatically and unlocks answers for correction', async () => {
+    const app = await frontend([{ success: false, error: 'Choose a valid rating.' }]);
+    await app.submit();
+    assert.equal(app.requests.length, 1);
+    assert.equal(app.element('confirmation').hidden, true);
+    assert.equal(app.element('surveyFields').disabled, false);
+    assert.equal(app.element('submitSurvey').textContent, 'Submit feedback');
+    assert.match(app.element('formStatus').textContent, /not submitted.*Choose a valid rating/);
+    assert.equal(app.focused, 'formStatus');
+    app.answers.favorite = 'Corrected answer';
+    await app.submit();
+    assert.equal(app.requests[1].survey.comments.favorite, 'Corrected answer');
+    assert.equal(app.element('confirmation').hidden, false);
+});
+
+test('a mismatched acknowledgement never produces a success confirmation', async () => {
+    const app = await frontend([{ success: true, id: 'different-response' }]);
+    await app.submit();
+    assert.equal(app.element('confirmation').hidden, true);
+    assert.equal(app.element('surveyFields').disabled, true);
+    assert.match(app.element('formStatus').textContent, /did not confirm this response/);
+    assert.equal(app.focused, 'formStatus');
+});
 
 test('homepage feedback precedes the complete resort section instead of splitting it', () => {
     const html = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');

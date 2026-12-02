@@ -43,8 +43,13 @@ access restricted. Anonymous comments may identify their author, so respondents
 are advised not to include identifying details.
 
 Submission only confirms success after the server acknowledges the saved response.
-If confirmation fails, answers stay locked in the open page for retry with the
-same ID; retries do not duplicate or overwrite a saved response. Unsaved answers
+An interrupted connection is retried once automatically with the same response ID.
+Submission status and errors appear beside the submit button at the bottom, and
+errors receive keyboard focus so they cannot be missed. A confirmed save shows a
+green checkmark, success heading, and response reference. A server rejection
+unlocks the answers for correction; an uncertain network failure keeps answers
+locked in the open page for retry with the same ID. Retries do not duplicate or
+overwrite a saved response. Unsaved answers
 do not survive a refresh. This is a public, anonymous survey, not an authenticated
 one-response-per-person system.
 

@@ -4,6 +4,7 @@
     const endpoint = 'https://script.google.com/macros/s/AKfycbyP_WliVMHQDVhYX1HX7oHkEYcRZcQKt3pfebS6VG9-x7dibMN4OVw1cfw6XLqSRPeA/exec';
     const form = document.getElementById('surveyForm');
     const fields = document.getElementById('surveyFields');
+    const loadStatus = document.getElementById('loadStatus');
     const status = document.getElementById('formStatus');
     const submit = document.getElementById('submitSurvey');
     const retry = document.getElementById('retryLoad');
@@ -12,9 +13,9 @@
     let pendingSurvey;
     let busy = false;
 
-    function setStatus(message, error = false) {
-        status.textContent = message;
-        status.classList.toggle('error', error);
+    function setStatus(message, error = false, target = status) {
+        target.textContent = message;
+        target.classList.toggle('error', error);
     }
 
     async function request(action, data) {
@@ -31,7 +32,9 @@
             });
             if (!response.ok) throw new Error(`The survey service returned an error (${response.status}).`);
             const result = await response.json();
-            if (!result.success) throw new Error(result.error || 'The survey service could not complete the request.');
+            if (!result.success) {
+                throw Object.assign(new Error(result.error || 'The survey service could not complete the request.'), { serverRejected: true });
+            }
             return result;
         } finally {
             clearTimeout(timer);
@@ -103,15 +106,27 @@
 
     async function loadSurvey() {
         retry.hidden = true;
-        setStatus('Loading the survey...');
+        loadStatus.hidden = false;
+        setStatus('Loading the survey...', false, loadStatus);
         try {
             config = await request('surveyConfig');
             renderSurvey();
             form.hidden = false;
-            setStatus('');
+            loadStatus.hidden = true;
         } catch (error) {
-            setStatus(`Could not load the survey. ${error.name === 'AbortError' ? 'The request timed out.' : error.message} Please retry. If this continues, ask the organizer to check the survey backend deployment.`, true);
+            setStatus(`Could not load the survey. ${error.name === 'AbortError' ? 'The request timed out.' : error.message} Please retry. If this continues, ask the organizer to check the survey backend deployment.`, true, loadStatus);
             retry.hidden = false;
+        }
+    }
+
+    async function saveFeedback(survey) {
+        try {
+            return await request('submitSurvey', { survey });
+        } catch (error) {
+            if (error.name !== 'TypeError' && error.name !== 'AbortError') throw error;
+            setStatus('The connection was interrupted. Retrying safely...');
+            await new Promise(resolve => setTimeout(resolve, 1000));
+            return request('submitSurvey', { survey });
         }
     }
 
@@ -132,15 +147,24 @@
         submit.disabled = true;
         setStatus('Saving your feedback...');
         try {
-            const result = await request('submitSurvey', { survey: pendingSurvey });
+            const result = await saveFeedback(pendingSurvey);
             if (result.id !== pendingSurvey.id) throw new Error('The service did not confirm this response.');
             form.hidden = true;
             document.getElementById('confirmation').hidden = false;
+            document.getElementById('confirmationReceipt').textContent = `Submission confirmed. Your feedback has been saved. Reference: ${result.id}`;
             document.getElementById('confirmationHeading').focus();
             setStatus('');
         } catch (error) {
-            setStatus(`We could not confirm your feedback was saved. ${error.name === 'AbortError' ? 'The request timed out.' : error.message} Your answers are kept on this page and locked for a safe retry. Use Retry submission without refreshing or closing this page; it will not create a duplicate response.`, true);
-            submit.textContent = 'Retry submission';
+            if (error.serverRejected) {
+                pendingSurvey = undefined;
+                fields.disabled = false;
+                submit.textContent = 'Submit feedback';
+                setStatus(`Your feedback was not submitted. ${error.message} Review your answers and submit again.`, true);
+            } else {
+                setStatus(`We could not confirm your feedback was saved. ${error.name === 'AbortError' ? 'The request timed out.' : error.message} Your answers are kept on this page and locked for a safe retry. Check your connection, then use Retry submission without refreshing or closing this page; it will not create a duplicate response.`, true);
+                submit.textContent = 'Retry submission';
+            }
+            status.focus();
         } finally {
             busy = false;
             submit.disabled = false;
