@@ -27,7 +27,8 @@
         .question { margin: 1.5rem 0; }
         legend, .comment-label { font-weight: 700; }
         .options { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.65rem; }
-        .rating { display: flex; align-items: center; gap: 0.4rem; min-height: 46px; padding: 0.5rem 0.8rem; border: 1px solid #8ba697; border-radius: 6px; cursor: pointer; }
+        .rating { display: grid; grid-template-columns: 1.1rem minmax(0, 1fr); align-items: center; align-content: start; gap: 0.25rem 0.4rem; min-height: 64px; min-width: 4.5rem; padding: 0.5rem 0.8rem; border: 1px solid #8ba697; border-radius: 6px; text-align: center; cursor: pointer; }
+        .rating-description { grid-column: 1 / -1; max-width: 8rem; font-size: 0.8rem; line-height: 1.35; }
         .rating:has(input:checked) { background: #e6f4eb; border-color: var(--green); }
         input { width: 1.1rem; height: 1.1rem; margin: 0; accent-color: var(--green); }
         .comment-label { display: block; margin-top: 1.5rem; }
@@ -47,7 +48,7 @@
             #submitSurvey { width: 100%; }
         }
     </style>
-    <script src="survey.js?v=3" defer></script>
+    <script src="survey.js?v=4" defer></script>
 </head>
 <body>
     <header>

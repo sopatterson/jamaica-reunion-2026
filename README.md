@@ -8,6 +8,7 @@ that does not require Google sign-in or collect names or email addresses.
 It covers the reunion mission, family connections, planning, communication, hotel, food, airport and Kellits transportation,
 safety, website, T-shirts, individual events, and the balance of activities/free time.
 Ratings use **1 = Poor, 2 = Fair, 3 = Good, 4 = Very good, 5 = Excellent**.
+Every selection displays its meaning below the number, including the N/A explanation.
 All 17 ratings and four written responses are required. Ratings other than the
 overall experience allow **N/A** for services or activities not used. Written
 responses collect hotel/food details, highlights, improvements, and future reunion ideas (1,500

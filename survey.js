@@ -64,7 +64,12 @@
                     input.value = value;
                     input.required = Boolean(question.required);
                     input.setAttribute('aria-label', `${value} - ${description}`);
-                    label.append(input, document.createTextNode(value));
+                    const number = document.createElement('span');
+                    number.textContent = value;
+                    const caption = document.createElement('span');
+                    caption.className = 'rating-description';
+                    caption.textContent = description;
+                    label.append(input, number, caption);
                     options.appendChild(label);
                 });
                 group.append(legend, options);
