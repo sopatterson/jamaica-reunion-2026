@@ -46,7 +46,7 @@ Submission only confirms success after the server acknowledges the saved respons
 An interrupted connection is retried once automatically with the same response ID.
 Submission status and errors appear beside the submit button at the bottom, and
 errors receive keyboard focus so they cannot be missed. A confirmed save shows a
-green checkmark, success heading, and response reference. A server rejection
+green checkmark, success heading, and confirmation message without a visible reference number. A server rejection
 unlocks the answers for correction; an uncertain network failure keeps answers
 locked in the open page for retry with the same ID. Retries do not duplicate or
 overwrite a saved response. Unsaved answers

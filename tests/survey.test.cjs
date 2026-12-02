@@ -79,7 +79,7 @@ test('submission status is at the bottom and a matching server acknowledgement s
     assert.equal(app.element('surveyForm').hidden, true);
     assert.equal(app.element('confirmation').hidden, false);
     assert.match(app.element('confirmationReceipt').textContent, /Submission confirmed.*feedback has been saved/);
-    assert.ok(app.element('confirmationReceipt').textContent.includes(id));
+    assert.equal(app.element('confirmationReceipt').textContent, 'Submission confirmed. Your feedback has been saved.');
     assert.equal(app.focused, 'confirmationHeading');
 });
 

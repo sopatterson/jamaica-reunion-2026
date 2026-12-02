@@ -151,7 +151,7 @@
             if (result.id !== pendingSurvey.id) throw new Error('The service did not confirm this response.');
             form.hidden = true;
             document.getElementById('confirmation').hidden = false;
-            document.getElementById('confirmationReceipt').textContent = `Submission confirmed. Your feedback has been saved. Reference: ${result.id}`;
+            document.getElementById('confirmationReceipt').textContent = 'Submission confirmed. Your feedback has been saved.';
             document.getElementById('confirmationHeading').focus();
             setStatus('');
         } catch (error) {
