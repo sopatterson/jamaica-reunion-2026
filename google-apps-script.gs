@@ -70,7 +70,9 @@ const SURVEY_SECTIONS = [
   { title: 'The big picture', questions: [
     { id: 'overall', label: 'Overall reunion experience', required: true, allowNotApplicable: false },
     { id: 'planning', label: 'Planning and organization', required: true },
-    { id: 'communication', label: 'Communication before and during the reunion', required: true }
+    { id: 'communication', label: 'Communication before and during the reunion', required: true },
+    { id: 'mission', label: 'Do you feel the mission of the family reunion was accomplished?', required: true },
+    { id: 'connections', label: 'Do you feel closer to family members or that you made new family connections?', required: true }
   ] },
   { title: 'Hotel and food', questions: [
     { id: 'hotel', label: 'Hotel accommodation and service', required: true },
@@ -96,12 +98,19 @@ const SURVEY_SECTIONS = [
 const SURVEY_COMMENTS = [
   { id: 'favorite', label: 'What was the highlight of the reunion for you?', required: true },
   { id: 'improve', label: 'What should we improve? Please mention the area and any specific suggestions.', required: true },
-  { id: 'future', label: 'What would you like at the next reunion? Ideas for destinations, activities, or volunteering are welcome.', required: true }
+  { id: 'future', label: 'What would you like at the next reunion? Ideas for destinations, activities, or volunteering are welcome.', required: true },
+  { id: 'hotelFood', section: 'Hotel and food', label: 'What else would you like us to know about the hotel and food? Please share details about room conditions, mold, cleanliness, hygiene, or anything else you would like the organizers to hear.', required: true }
 ];
+// Keep storage columns append-only so new questions cannot shift historical responses.
+const SURVEY_COLUMN_IDS = [
+  'overall', 'planning', 'communication', 'hotel', 'food', 'airportBus', 'kellitsBus',
+  'safety', 'website', 'tshirts', 'welcome', 'kellits', 'beach', 'farewell', 'balance',
+  'favorite', 'improve', 'future', 'mission', 'connections', 'hotelFood'
+];
+const SURVEY_QUESTIONS = [...SURVEY_SECTIONS.flatMap(section => section.questions), ...SURVEY_COMMENTS];
 const SURVEY_HEADERS = [
   'Response ID', 'Submitted At',
-  ...SURVEY_SECTIONS.flatMap(section => section.questions.map(question => question.label)),
-  ...SURVEY_COMMENTS.map(question => question.label)
+  ...SURVEY_COLUMN_IDS.map(id => SURVEY_QUESTIONS.find(question => question.id === id).label)
 ];
 
 function setupRsvpSheet() {
@@ -454,10 +463,16 @@ function getSurveySheet() {
       .setBackground('#075a36').setFontColor('#ffd83d').setFontWeight('bold');
     sheet.setFrozenRows(1);
   } else {
-    const balanceColumn = SURVEY_SECTIONS.flatMap(section => section.questions).findIndex(question => question.id === 'balance') + 3;
+    const balanceColumn = SURVEY_COLUMN_IDS.indexOf('balance') + 3;
     const header = sheet.getRange(1, balanceColumn);
     if (header.getDisplayValues()[0][0] === 'Balance of planned activities and free time') {
       header.setValues([[SURVEY_HEADERS[balanceColumn - 1]]]);
+    }
+    const lastColumn = sheet.getLastColumn();
+    if (lastColumn < SURVEY_HEADERS.length) {
+      sheet.getRange(1, lastColumn + 1, 1, SURVEY_HEADERS.length - lastColumn)
+        .setValues([SURVEY_HEADERS.slice(lastColumn)])
+        .setBackground('#075a36').setFontColor('#ffd83d').setFontWeight('bold');
     }
   }
   return sheet;
@@ -473,24 +488,25 @@ function submitSurvey(survey) {
       !survey.comments || typeof survey.comments !== 'object' || Array.isArray(survey.comments)) {
     throw new Error('Complete the survey ratings and comment fields.');
   }
-  const ratings = SURVEY_SECTIONS.flatMap(section => section.questions).map(question => {
+  const answers = {};
+  SURVEY_SECTIONS.flatMap(section => section.questions).forEach(question => {
     const value = survey.ratings[question.id];
     const choices = question.allowNotApplicable === false ? ['1', '2', '3', '4', '5'] : ['N/A', '1', '2', '3', '4', '5'];
     if (!choices.includes(value)) throw new Error('Choose a valid rating for: ' + question.label);
-    return value === 'N/A' ? value : Number(value);
+    answers[question.id] = value === 'N/A' ? value : Number(value);
   });
-  const comments = SURVEY_COMMENTS.map(question => {
+  SURVEY_COMMENTS.forEach(question => {
     const value = survey.comments[question.id];
     if (typeof value !== 'string' || !value.trim() || value.length > 1500 ||
         /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(value)) {
       throw new Error('Answer every written question using 1 to 1,500 characters, or enter N/A if you have nothing to add.');
     }
-    return sanitizeText(value.trim());
+    answers[question.id] = sanitizeText(value.trim());
   });
   const sheet = getSurveySheet();
   // Retrying an uncertain submission must not create another response or change a saved one.
   if (!findRowById(sheet, survey.id)) {
-    sheet.appendRow([survey.id, new Date(), ...ratings, ...comments]);
+    sheet.appendRow([survey.id, new Date(), ...SURVEY_COLUMN_IDS.map(id => answers[id])]);
   }
   return { id: survey.id };
 }

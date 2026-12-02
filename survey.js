@@ -51,7 +51,7 @@
                 const group = document.createElement('fieldset');
                 group.className = 'question';
                 const legend = document.createElement('legend');
-                legend.textContent = question.label + (question.required ? ' (required)' : '');
+                legend.textContent = question.label;
                 const options = document.createElement('div');
                 options.className = 'options';
                 Object.entries(ratingLabels).forEach(([value, description]) => {
@@ -70,26 +70,29 @@
                 group.append(legend, options);
                 card.appendChild(group);
             });
+            config.comments.filter(question => question.section === section.title).forEach(question => appendComment(card, question));
             questions.appendChild(card);
         });
         const comments = document.getElementById('surveyComments');
         comments.replaceChildren();
-        config.comments.forEach(question => {
-            const label = document.createElement('label');
-            label.className = 'comment-label';
-            label.htmlFor = question.id;
-            label.textContent = question.label + (question.required ? ' (required)' : '');
-            const input = document.createElement('textarea');
-            input.id = question.id;
-            input.name = question.id;
-            input.rows = 3;
-            input.maxLength = 1500;
-            input.required = Boolean(question.required);
-            input.addEventListener('input', () => {
-                input.setCustomValidity(input.value.trim() ? '' : 'Enter a response, or N/A if you have nothing to add.');
-            });
-            comments.append(label, input);
+        config.comments.filter(question => !question.section).forEach(question => appendComment(comments, question));
+    }
+
+    function appendComment(target, question) {
+        const label = document.createElement('label');
+        label.className = 'comment-label';
+        label.htmlFor = question.id;
+        label.textContent = question.label;
+        const input = document.createElement('textarea');
+        input.id = question.id;
+        input.name = question.id;
+        input.rows = 3;
+        input.maxLength = 1500;
+        input.required = Boolean(question.required);
+        input.addEventListener('input', () => {
+            input.setCustomValidity(input.value.trim() ? '' : 'Enter a response, or N/A if you have nothing to add.');
         });
+        target.append(label, input);
     }
 
     async function loadSurvey() {

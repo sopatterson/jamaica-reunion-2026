@@ -5,12 +5,12 @@ Family Reunion 2026
 
 The main page links to [Reunion Feedback](survey.html), a mobile-friendly survey
 that does not require Google sign-in or collect names or email addresses.
-It covers planning, communication, hotel, food, airport and Kellits transportation,
+It covers the reunion mission, family connections, planning, communication, hotel, food, airport and Kellits transportation,
 safety, website, T-shirts, individual events, and the balance of activities/free time.
 Ratings use **1 = Poor, 2 = Fair, 3 = Good, 4 = Very good, 5 = Excellent**.
-All ratings and three written responses are required. Ratings other than the
+All 17 ratings and four written responses are required. Ratings other than the
 overall experience allow **N/A** for services or activities not used. Written
-responses collect highlights, improvements, and future reunion ideas (1,500
+responses collect hotel/food details, highlights, improvements, and future reunion ideas (1,500
 characters each); respondents can enter **N/A** if they have nothing to add.
 Respondents are asked to submit once per attendee. The header blends the provided
 reunion group photo into a softly faded background with a green gradient for
@@ -23,8 +23,13 @@ Keep execution as the owner and access set to **Anyone** so attendees need no lo
 The first `?action=surveyConfig` request automatically creates the **Reunion Survey**
 tab in the existing restricted spreadsheet without changing other tabs.
 Question IDs, labels, and sections are defined in `SURVEY_SECTIONS` and
-`SURVEY_COMMENTS` in the backend; keep IDs and column order stable once collecting
-responses, or migrate existing rows when changing the schema. The balance question
+`SURVEY_COMMENTS` in the backend. `SURVEY_COLUMN_IDS` defines append-only storage
+order, independently of display order. Append new IDs there; do not reorder or
+remove existing IDs once collecting responses. New columns are added automatically
+without moving historical answers. Hotel/food comments appear within that section
+so attendees can describe room conditions, mold, cleanliness, hygiene, and other
+experiences. Required validation remains enabled without repeating "(required)"
+beside each question. The balance question
 now asks "Was there a balance between planned activities and free time?" and its
 existing column header is renamed automatically without altering saved responses.
 

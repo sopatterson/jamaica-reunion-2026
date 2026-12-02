@@ -25,6 +25,7 @@ function backend() {
     const errors = [];
     const sheet = {
         getLastRow: () => rows.length,
+        getLastColumn: () => Math.max(...rows.map(row => row.length)),
         getRange(row, column, count = 1, columns = 1) {
             return {
                 getValues: () => rows.slice(row - 1, row - 1 + count).map(values => values.slice(column - 1, column - 1 + columns)),
@@ -113,12 +114,17 @@ test('saves all required 1-5 ratings, N/A values, and safe multiline comments in
     assert.equal(row[0], id);
     assert.ok(Number.isFinite(Date.parse(row[1])));
     const questions = app.config.sections.flatMap(section => section.questions);
-    questions.forEach((question, index) => {
-        assert.equal(app.rows[0][index + 2], question.label);
+    questions.forEach(question => {
+        const column = app.rows[0].indexOf(question.label);
         const rating = survey.ratings[question.id];
-        assert.equal(row[index + 2], rating === 'N/A' ? rating : Number(rating));
+        assert.ok(column >= 2);
+        assert.equal(row[column], rating === 'N/A' ? rating : Number(rating));
     });
-    assert.deepEqual(Array.from(row.slice(-3)), ["'=SUM(A1:A2)\nSecond line", "'+More shade", 'x'.repeat(1500)]);
+    app.config.comments.forEach(question => {
+        const column = app.rows[0].indexOf(question.label);
+        const text = survey.comments[question.id].trim();
+        assert.equal(row[column], /^[=+\-@]/.test(text) ? "'" + text : text);
+    });
     assert.equal(app.released, 1);
 });
 
@@ -174,7 +180,7 @@ test('every rating and written answer is required, with N/A allowed except for o
 
 test('renaming the balance header preserves historical responses, including skipped answers', () => {
     const app = backend();
-    const column = app.config.sections.flatMap(section => section.questions).findIndex(question => question.id === 'balance') + 2;
+    const column = app.rows[0].indexOf('Was there a balance between planned activities and free time?');
     app.rows[0][column] = 'Balance of planned activities and free time';
     const historical = [id, '2026-12-01', ...Array(app.rows[0].length - 2).fill('')];
     app.rows.push(historical);
@@ -185,6 +191,31 @@ test('renaming the balance header preserves historical responses, including skip
     assert.equal(app.rows.length, 2);
 });
 
+test('new mission, connections, and hotel/food answers append without shifting historical columns', () => {
+    const app = backend();
+    const originalHeaders = app.rows[0].slice(0, 20);
+    app.rows[0].splice(20);
+    const historical = [id, '2026-12-01', ...Array(15).fill(4), 'Family time', 'More shade', 'Another reunion'];
+    app.rows.push([...historical]);
+    app.get('surveyConfig');
+    assert.deepEqual(app.rows[0].slice(0, 20), originalHeaders);
+    assert.deepEqual(app.rows[1], historical);
+    assert.equal(app.rows[0].length, 23);
+
+    const survey = app.survey();
+    survey.id = '22222222-2222-4222-8222-222222222222';
+    survey.ratings.mission = '4';
+    survey.ratings.connections = '5';
+    survey.comments.hotelFood = 'Please address mold and hygiene conditions in the rooms.';
+    assert.equal(app.post(survey).success, true);
+    assert.deepEqual(Array.from(app.rows[2].slice(20)), [4, 5, survey.comments.hotelFood]);
+    assert.equal(app.rows[2][17], 'N/A');
+    assert.equal(app.rows[2][18], 'N/A');
+    assert.equal(app.rows[2][19], 'N/A');
+    assert.equal(app.config.comments.find(question => question.id === 'hotelFood').section, 'Hotel and food');
+    assert.deepEqual(app.rows[1], historical);
+});
+
 test('submission retries never duplicate or overwrite a saved response', () => {
     const app = backend();
     const survey = app.survey();
@@ -193,7 +224,7 @@ test('submission retries never duplicate or overwrite a saved response', () => {
     survey.comments.favorite = 'Changed after submission';
     assert.equal(app.post(survey).success, true);
     assert.equal(app.rows.length, 2);
-    assert.equal(app.rows[1].at(-3), 'N/A');
+    assert.equal(app.rows[1][17], 'N/A');
 });
 
 test('storage failures are reported without success and release the submission lock', () => {
