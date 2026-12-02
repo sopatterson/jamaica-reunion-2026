@@ -159,15 +159,16 @@ test('invalid input cannot save and reports a useful error', () => {
     assert.equal(app.released, invalid.length);
 });
 
-test('every rating and written answer is required, with N/A allowed except for overall experience', () => {
+test('every answer is required, with N/A rejected throughout The big picture and accepted elsewhere', () => {
     const app = backend();
+    const bigPictureIds = ['overall', 'planning', 'communication', 'mission', 'connections'];
     for (const question of app.config.sections.flatMap(section => section.questions)) {
         const survey = app.survey();
         survey.ratings[question.id] = '';
         assert.equal(app.post(survey).success, false, question.id);
         assert.equal(app.rows.length, 1);
         survey.ratings[question.id] = 'N/A';
-        assert.equal(app.post(survey).success, question.id !== 'overall', question.id);
+        assert.equal(app.post(survey).success, !bigPictureIds.includes(question.id), question.id);
         if (app.rows.length > 1) app.rows.pop();
     }
     for (const question of app.config.comments) {
@@ -178,17 +179,24 @@ test('every rating and written answer is required, with N/A allowed except for o
     }
 });
 
-test('renaming the balance header preserves historical responses, including skipped answers', () => {
+test('updated question headers preserve historical answers and N/A values in their original columns', () => {
     const app = backend();
-    const column = app.rows[0].indexOf('Was there a balance between planned activities and free time?');
-    app.rows[0][column] = 'Balance of planned activities and free time';
-    const historical = [id, '2026-12-01', ...Array(app.rows[0].length - 2).fill('')];
-    app.rows.push(historical);
-    app.get('surveyConfig');
-    assert.equal(app.rows[0][column], 'Was there a balance between planned activities and free time?');
-    assert.equal(app.rows[0][0], 'Response ID');
-    assert.deepEqual(app.rows[1], historical);
-    assert.equal(app.rows.length, 2);
+    const expectedHeaders = [...app.rows[0]];
+    const changes = [
+        ['Bus transportation to and from Kellits and beach day', 'Bus transportation to and from Kellits'],
+        ['How was the balance between planned activities and free time?', 'Was there a balance between planned activities and free time?'],
+        ['What else would you like us to know about the hotel and food?', 'What else would you like us to know about the hotel and food? Please share details about room conditions, mold, cleanliness, hygiene, or anything else you would like the organizers to hear.']
+    ];
+    changes.forEach(([current, previous]) => { app.rows[0][app.rows[0].indexOf(current)] = previous; });
+    const historical = [id, '2026-12-01', ...Array(app.rows[0].length - 2).fill('N/A')];
+    app.rows.push([...historical]);
+    for (const balanceLabel of ['Was there a balance between planned activities and free time?', 'Balance of planned activities and free time']) {
+        app.rows[0][16] = balanceLabel;
+        app.get('surveyConfig');
+        assert.deepEqual(app.rows[0], expectedHeaders);
+        assert.deepEqual(app.rows[1], historical);
+        assert.equal(app.rows.length, 2);
+    }
 });
 
 test('new mission, connections, and hotel/food answers append without shifting historical columns', () => {
@@ -212,7 +220,7 @@ test('new mission, connections, and hotel/food answers append without shifting h
     assert.equal(app.rows[2][17], 'N/A');
     assert.equal(app.rows[2][18], 'N/A');
     assert.equal(app.rows[2][19], 'N/A');
-    assert.equal(app.config.comments.find(question => question.id === 'hotelFood').section, 'Hotel and food');
+    assert.equal(app.config.comments.find(question => question.id === 'hotelFood').section, 'Hotel accommodations and hotel food');
     assert.deepEqual(app.rows[1], historical);
 });
 

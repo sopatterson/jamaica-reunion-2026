@@ -5,12 +5,14 @@ Family Reunion 2026
 
 The main page links to [Reunion Feedback](survey.html), a mobile-friendly survey
 that does not require Google sign-in or collect names or email addresses.
-It covers the reunion mission, family connections, planning, communication, hotel, food, airport and Kellits transportation,
+It covers the reunion mission, family connections, planning, communication, hotel, food, airport and Kellits/beach-day transportation,
 safety, website, T-shirts, individual events, and the balance of activities/free time.
 Ratings use **1 = Poor, 2 = Fair, 3 = Good, 4 = Very good, 5 = Excellent**.
 Every selection displays its meaning below the number, including the N/A explanation.
-All 17 ratings and four written responses are required. Ratings other than the
-overall experience allow **N/A** for services or activities not used. Written
+All 17 ratings and four written responses are required. All five **The big picture**
+ratings require a 1-5 response without N/A. Other sections allow **N/A** for
+services or activities not used; **Hotel accommodations and hotel food** displays
+**N/A - Stayed offsite** while retaining the stored `N/A` value. Written
 responses collect hotel/food details, highlights, improvements, and future reunion ideas (1,500
 characters each); respondents can enter **N/A** if they have nothing to add.
 Respondents are asked to submit once per attendee. The header blends the provided
@@ -28,11 +30,10 @@ Question IDs, labels, and sections are defined in `SURVEY_SECTIONS` and
 order, independently of display order. Append new IDs there; do not reorder or
 remove existing IDs once collecting responses. New columns are added automatically
 without moving historical answers. Hotel/food comments appear within that section
-so attendees can describe room conditions, mold, cleanliness, hygiene, and other
-experiences. Required validation remains enabled without repeating "(required)"
-beside each question. The balance question
-now asks "Was there a balance between planned activities and free time?" and its
-existing column header is renamed automatically without altering saved responses.
+as an open-ended question without specific examples. Required validation remains
+enabled without repeating "(required)" beside each question. The balance question
+asks "How was the balance between planned activities and free time?" Updated labels
+are synchronized to existing column headers without altering saved responses.
 
 Each response is one row with a random response ID, server timestamp, numeric ratings,
 and comments. Historical blank ratings and N/A ratings should be excluded from

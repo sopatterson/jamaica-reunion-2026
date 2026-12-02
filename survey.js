@@ -56,6 +56,7 @@
                 options.className = 'options';
                 Object.entries(ratingLabels).forEach(([value, description]) => {
                     if (question.allowNotApplicable === false && value === 'N/A') return;
+                    const optionDescription = value === 'N/A' ? section.notApplicableDescription || description : description;
                     const label = document.createElement('label');
                     label.className = 'rating';
                     const input = document.createElement('input');
@@ -63,12 +64,12 @@
                     input.name = question.id;
                     input.value = value;
                     input.required = Boolean(question.required);
-                    input.setAttribute('aria-label', `${value} - ${description}`);
+                    input.setAttribute('aria-label', `${value} - ${optionDescription}`);
                     const number = document.createElement('span');
                     number.textContent = value;
                     const caption = document.createElement('span');
                     caption.className = 'rating-description';
-                    caption.textContent = description;
+                    caption.textContent = optionDescription;
                     label.append(input, number, caption);
                     options.appendChild(label);
                 });

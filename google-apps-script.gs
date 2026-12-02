@@ -69,18 +69,18 @@ const SURVEY_SHEET_NAME = 'Reunion Survey';
 const SURVEY_SECTIONS = [
   { title: 'The big picture', questions: [
     { id: 'overall', label: 'Overall reunion experience', required: true, allowNotApplicable: false },
-    { id: 'planning', label: 'Planning and organization', required: true },
-    { id: 'communication', label: 'Communication before and during the reunion', required: true },
-    { id: 'mission', label: 'Do you feel the mission of the family reunion was accomplished?', required: true },
-    { id: 'connections', label: 'Do you feel closer to family members or that you made new family connections?', required: true }
+    { id: 'planning', label: 'Planning and organization', required: true, allowNotApplicable: false },
+    { id: 'communication', label: 'Communication before and during the reunion', required: true, allowNotApplicable: false },
+    { id: 'mission', label: 'Do you feel the mission of the family reunion was accomplished?', required: true, allowNotApplicable: false },
+    { id: 'connections', label: 'Do you feel closer to family members or that you made new family connections?', required: true, allowNotApplicable: false }
   ] },
-  { title: 'Hotel and food', questions: [
+  { title: 'Hotel accommodations and hotel food', notApplicableDescription: 'Stayed offsite', questions: [
     { id: 'hotel', label: 'Hotel accommodation and service', required: true },
     { id: 'food', label: 'Food and dining experiences', required: true }
   ] },
   { title: 'Transportation and safety', questions: [
     { id: 'airportBus', label: 'Airport transportation', required: true },
-    { id: 'kellitsBus', label: 'Bus transportation to and from Kellits', required: true },
+    { id: 'kellitsBus', label: 'Bus transportation to and from Kellits and beach day', required: true },
     { id: 'safety', label: 'Feeling safe during reunion activities', required: true }
   ] },
   { title: 'Website and T-shirts', questions: [
@@ -92,14 +92,14 @@ const SURVEY_SECTIONS = [
     { id: 'kellits', label: 'Kellits day: family connections, heritage, and activities', required: true },
     { id: 'beach', label: 'Family beach day', required: true },
     { id: 'farewell', label: 'All-white farewell dinner', required: true },
-    { id: 'balance', label: 'Was there a balance between planned activities and free time?', required: true }
+    { id: 'balance', label: 'How was the balance between planned activities and free time?', required: true }
   ] }
 ];
 const SURVEY_COMMENTS = [
   { id: 'favorite', label: 'What was the highlight of the reunion for you?', required: true },
   { id: 'improve', label: 'What should we improve? Please mention the area and any specific suggestions.', required: true },
   { id: 'future', label: 'What would you like at the next reunion? Ideas for destinations, activities, or volunteering are welcome.', required: true },
-  { id: 'hotelFood', section: 'Hotel and food', label: 'What else would you like us to know about the hotel and food? Please share details about room conditions, mold, cleanliness, hygiene, or anything else you would like the organizers to hear.', required: true }
+  { id: 'hotelFood', section: 'Hotel accommodations and hotel food', label: 'What else would you like us to know about the hotel and food?', required: true }
 ];
 // Keep storage columns append-only so new questions cannot shift historical responses.
 const SURVEY_COLUMN_IDS = [
@@ -463,15 +463,10 @@ function getSurveySheet() {
       .setBackground('#075a36').setFontColor('#ffd83d').setFontWeight('bold');
     sheet.setFrozenRows(1);
   } else {
-    const balanceColumn = SURVEY_COLUMN_IDS.indexOf('balance') + 3;
-    const header = sheet.getRange(1, balanceColumn);
-    if (header.getDisplayValues()[0][0] === 'Balance of planned activities and free time') {
-      header.setValues([[SURVEY_HEADERS[balanceColumn - 1]]]);
-    }
-    const lastColumn = sheet.getLastColumn();
-    if (lastColumn < SURVEY_HEADERS.length) {
-      sheet.getRange(1, lastColumn + 1, 1, SURVEY_HEADERS.length - lastColumn)
-        .setValues([SURVEY_HEADERS.slice(lastColumn)])
+    const headers = sheet.getRange(1, 1, 1, SURVEY_HEADERS.length);
+    const existingHeaders = headers.getDisplayValues()[0];
+    if (SURVEY_HEADERS.some((header, index) => existingHeaders[index] !== header)) {
+      headers.setValues([SURVEY_HEADERS])
         .setBackground('#075a36').setFontColor('#ffd83d').setFontWeight('bold');
     }
   }
